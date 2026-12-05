@@ -1,0 +1,66 @@
+@page
+@model WatchList.Web.Pages.IndexModel
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#161927">
+    <title>WatchList</title>
+    <link rel="stylesheet" href="/watchlist.css">
+</head>
+<body>
+    <main>
+        <h1>WatchList</h1>
+
+        @if (Model.Unavailable)
+        {
+            <p>The WatchList database is unavailable. Check the Windows host and try again.</p>
+            <a href="/">Try again</a>
+        }
+        else
+        {
+            <form method="get" action="/" role="search" aria-label="Search and filter WatchList">
+                <div class="field">
+                    <label for="search">Search titles</label>
+                    <input id="search" name="search" type="search" value="@Model.Search" enterkeyhint="search">
+                </div>
+                <div class="field">
+                    <label for="category">Category</label>
+                    <select id="category" name="category">
+                        <option value="">All categories</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category" selected="@(category == Model.Category)">@category</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit">Apply</button>
+            </form>
+            <div class="results">
+                <p>@Model.Titles.Length of @Model.ListCount titles</p>
+                @if (Model.Search.Length > 0 || Model.Category.Length > 0)
+                {
+                    <a href="/">Clear filters</a>
+                }
+            </div>
+            @if (Model.Titles.Length == 0)
+            {
+                <p>@(Model.ListCount == 0 ? "Your WatchList is empty." : "No titles match your filters.")</p>
+            }
+            else
+            {
+                <ul class="titles" aria-label="WatchList titles" role="list">
+                    @foreach (var title in Model.Titles)
+                    {
+                        <li>
+                            <strong>@title.Title</strong>
+                            <span>@title.DisplayCategory</span>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </main>
+</body>
+</html>
