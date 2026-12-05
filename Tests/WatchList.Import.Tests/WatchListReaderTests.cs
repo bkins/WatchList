@@ -1,7 +1,9 @@
+extern alias WatchListWeb;
+
 using SQLite;
-using WatchList.Web;
 using WatchLists.MVVM.Models;
 using Xunit;
+using WatchListReader = WatchListWeb::WatchList.Web.WatchListReader;
 
 namespace WatchList.Import.Tests;
 

@@ -1,16 +1,19 @@
 using Serilog;
 using Microsoft.Maui.Controls;
+using WatchLists.Services;
 
 namespace WatchLists
 {
     public partial class App : Application
     {
         public IServiceProvider Services { get; }
+        private readonly SyncService _syncService;
 
-        public App (IServiceProvider services)
+        public App (IServiceProvider services, SyncService syncService)
         {
             InitializeComponent();
             Services     = services;
+            _syncService = syncService;
             UserAppTheme = AppTheme.Dark;
         }
 
@@ -46,11 +49,7 @@ namespace WatchLists
                 var settings = Services.GetService<Services.SettingsService>();
                 if (settings != null && settings.GetAutoSyncEnabled())
                 {
-                    var syncService = Services.GetService<Services.SyncService>();
-                    if (syncService != null)
-                    {
-                        await syncService.SyncAutomaticallyAsync();
-                    }
+                    await _syncService.SyncAutomaticallyAsync();
                 }
             }
             catch (Exception ex)
@@ -66,11 +65,7 @@ namespace WatchLists
                 var settings = Services.GetService<Services.SettingsService>();
                 if (settings != null && settings.GetAutoSyncEnabled())
                 {
-                    var syncService = Services.GetService<Services.SyncService>();
-                    if (syncService != null)
-                    {
-                        _ = Task.Run(syncService.SyncAutomaticallyAsync);
-                    }
+                    _ = Task.Run(_syncService.SyncAutomaticallyAsync);
                 }
             }
             catch (Exception ex)

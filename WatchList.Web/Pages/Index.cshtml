@@ -12,6 +12,10 @@
 <body>
     <main>
         <h1>WatchList</h1>
+        @if (Model.Freshness is not null)
+        {
+            <p>@Model.Freshness</p>
+        }
 
         @if (Model.Unavailable)
         {

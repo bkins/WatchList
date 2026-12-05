@@ -30,8 +30,48 @@ builder.Configuration["AllowedHosts"] = discoveryInterface == 0
 var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 var databasePath = builder.Configuration["DatabasePath"]
                    ?? Path.Combine(localData, "User Name", "com.companyname.watchlists", "Data", "watchlist.db");
+databasePath = Path.GetFullPath(databasePath);
+var pairingPath = Path.Combine(localData, "WatchListWeb", "Firebase.pairing");
+#if DEBUG
+pairingPath = builder.Configuration["TestPairingPath"] ?? pairingPath;
+#endif
+var pairingStore = new WebCloudPairingStore(pairingPath);
+if (builder.Configuration["CloudSetup"] is { } cloudSetup)
+{
+    try
+    {
+        switch (cloudSetup)
+        {
+            case "pair":
+                await WebCloudSetup.PairAsync(pairingStore, databasePath);
+                break;
+            case "remove":
+                pairingStore.Remove();
+                Console.WriteLine("WatchList Web was unpaired. Restart the web host to show the Windows list.");
+                break;
+            default:
+                throw new ArgumentException("Use --CloudSetup pair or --CloudSetup remove.");
+        }
+    }
+    catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException or ArgumentException)
+    {
+        Console.Error.WriteLine(exception.Message);
+        Environment.ExitCode = 1;
+    }
+    catch (Exception exception)
+    {
+        Console.Error.WriteLine($"WatchList Web setup failed ({exception.GetType().Name}).");
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 SQLitePCL.Batteries_V2.Init();
-builder.Services.AddSingleton(new WatchListReader(Path.GetFullPath(databasePath)));
+builder.Services.AddSingleton(new WatchListReader(databasePath));
+builder.Services.AddSingleton(pairingStore);
+builder.Services.AddSingleton<WebCloudFeed>();
+builder.Services.AddSingleton<ICloudBrowseFeed>(services => services.GetRequiredService<WebCloudFeed>());
+builder.Services.AddHostedService(services => services.GetRequiredService<WebCloudFeed>());
 builder.Services.AddRazorPages();
 
 var app = builder.Build();

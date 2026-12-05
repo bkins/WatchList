@@ -3,7 +3,7 @@ using SQLite;
 
 namespace WatchList.Web.Pages;
 
-public sealed class IndexModel(WatchListReader reader, ILogger<IndexModel> logger) : PageModel
+public sealed class IndexModel(WatchListReader reader, ICloudBrowseFeed cloudFeed, ILogger<IndexModel> logger) : PageModel
 {
     public string Search { get; private set; } = string.Empty;
     public string Category { get; private set; } = string.Empty;
@@ -11,6 +11,7 @@ public sealed class IndexModel(WatchListReader reader, ILogger<IndexModel> logge
     public BrowseTitle[] Titles { get; private set; } = [];
     public bool Unavailable { get; private set; }
     public int ListCount { get; private set; }
+    public string? Freshness { get; private set; }
 
     public void OnGet(string? search, string? category)
     {
@@ -18,7 +19,9 @@ public sealed class IndexModel(WatchListReader reader, ILogger<IndexModel> logge
 
         try
         {
-            var titles = reader.ReadTitles();
+            var cloud = cloudFeed.State;
+            Freshness = cloud.Status;
+            var titles = cloud.Titles ?? (IReadOnlyList<BrowseTitle>)reader.ReadTitles();
             ListCount = titles.Count;
             Categories = titles.Select(title => title.DisplayCategory)
                                .Distinct(StringComparer.Ordinal)
