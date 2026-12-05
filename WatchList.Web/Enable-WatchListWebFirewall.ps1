@@ -21,7 +21,8 @@ foreach ($rule in $rules) {
         New-NetFirewallRule @rule -Program $program -InterfaceAlias $InterfaceAlias `
             -Profile Private -RemoteAddress LocalSubnet -Direction Inbound -Action Allow | Out-Null
     } else {
-        Set-NetFirewallRule @rule -Program $program -InterfaceAlias $InterfaceAlias `
+        Set-NetFirewallRule -Name $rule.Name -Protocol $rule.Protocol -LocalPort $rule.LocalPort `
+            -Program $program -InterfaceAlias $InterfaceAlias `
             -Profile Private -RemoteAddress LocalSubnet -Direction Inbound -Action Allow -Enabled True
     }
 }
