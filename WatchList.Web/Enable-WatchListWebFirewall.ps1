@@ -20,6 +20,9 @@ foreach ($rule in $rules) {
     if (!(Get-NetFirewallRule -Name $rule.Name -ErrorAction SilentlyContinue)) {
         New-NetFirewallRule @rule -Program $program -InterfaceAlias $InterfaceAlias `
             -Profile Private -RemoteAddress LocalSubnet -Direction Inbound -Action Allow | Out-Null
+    } else {
+        Set-NetFirewallRule @rule -Program $program -InterfaceAlias $InterfaceAlias `
+            -Profile Private -RemoteAddress LocalSubnet -Direction Inbound -Action Allow -Enabled True
     }
 }
 

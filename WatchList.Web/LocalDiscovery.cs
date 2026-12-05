@@ -9,10 +9,10 @@ internal sealed class LocalDiscovery(MulticastService multicast, ServiceDiscover
     public const string HostName = "watchlist.local";
     private ServiceProfile? _profile;
 
-    public static LocalDiscovery? Start(IPAddress address, ushort port, uint interfaceIndex, ILogger logger)
+    public static LocalDiscovery? Start(IPAddress address, ushort port, ILogger logger)
     {
         var multicast = new MulticastService(interfaces => interfaces.Where(network =>
-            network.GetIPProperties().GetIPv4Properties()?.Index == interfaceIndex));
+            network.GetIPProperties().UnicastAddresses.Any(binding => binding.Address.Equals(address))));
         multicast.UseIpv6 = false;
         var discovery = new ServiceDiscovery(multicast);
         var registration = new LocalDiscovery(multicast, discovery);

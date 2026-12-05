@@ -54,5 +54,5 @@ app.MapRazorPages();
 await app.StartAsync();
 using var discovery = discoveryInterface == 0
     ? null
-    : LocalDiscovery.Start(address, checked((ushort)port), discoveryInterface, app.Logger);
+    : LocalDiscovery.Start(address, checked((ushort)port), app.Logger);
 await app.WaitForShutdownAsync();
