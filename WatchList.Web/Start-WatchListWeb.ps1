@@ -27,6 +27,8 @@ if (!(Test-Path -LiteralPath $server -PathType Leaf)) {
 }
 
 $address = $addresses[0].IPAddress
-Write-Host "Open http://${address}:48123/ in Safari on your home Wi-Fi. Close this window to stop WatchList Web."
-& $server --ListenAddress $address --DatabasePath $DatabasePath
+$interfaceIndex = $addresses[0].InterfaceIndex
+Write-Host "Open http://watchlist.local:48123/ in Safari on your home Wi-Fi."
+Write-Host "IP fallback: http://${address}:48123/. Close this window to stop WatchList Web."
+& $server --ListenAddress $address --DatabasePath $DatabasePath --DiscoveryInterface $interfaceIndex
 exit $LASTEXITCODE

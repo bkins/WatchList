@@ -17,12 +17,15 @@ if (!IPAddress.TryParse(addressText, out var address)
 }
 
 var port = builder.Configuration.GetValue("Port", 48123);
+var discoveryInterface = builder.Configuration.GetValue<uint>("DiscoveryInterface");
 builder.WebHost.ConfigureKestrel(options =>
 {
     options.AddServerHeader = false;
     options.Listen(address, port);
 });
-builder.Configuration["AllowedHosts"] = address.ToString();
+builder.Configuration["AllowedHosts"] = discoveryInterface == 0
+    ? address.ToString()
+    : $"{address};{LocalDiscovery.HostName}";
 
 var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 var databasePath = builder.Configuration["DatabasePath"]
@@ -48,4 +51,8 @@ app.Use(async (context, next) =>
 });
 app.UseStaticFiles();
 app.MapRazorPages();
-app.Run();
+await app.StartAsync();
+using var discovery = discoveryInterface == 0
+    ? null
+    : LocalDiscovery.Start(address, checked((ushort)port), discoveryInterface, app.Logger);
+await app.WaitForShutdownAsync();
