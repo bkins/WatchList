@@ -1,0 +1,25 @@
+@page
+@model WatchList.Web.Pages.SignInModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in to WatchList</title>
+    <link rel="stylesheet" href="/watchlist.css">
+</head>
+<body>
+    <main>
+        <h1>Sign in to WatchList</h1>
+        <div asp-validation-summary="All" role="alert"></div>
+        <form method="post" asp-page="/SignIn">
+            <div class="field">
+                <label for="accessCode">Browser access code</label>
+                <input id="accessCode" name="accessCode" type="password" maxlength="48" autocomplete="current-password" required>
+            </div>
+            <button type="submit">Sign in</button>
+        </form>
+    </main>
+</body>
+</html>

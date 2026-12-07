@@ -1,0 +1,39 @@
+@page
+@model WatchList.Web.Pages.EditTitleModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit title · WatchList</title>
+    <link rel="stylesheet" href="/watchlist.css">
+</head>
+<body>
+    <main>
+        <h1>@(string.IsNullOrEmpty(Model.Title) ? "Edit title" : Model.Title)</h1>
+        @if (Model.Message is not null)
+        {
+            <p role="status">@Model.Message</p>
+        }
+        @if (Model.Version.Length > 0)
+        {
+            <form method="post" asp-page="/EditTitle">
+                <input type="hidden" name="id" value="@Model.Id">
+                <input type="hidden" name="version" value="@Model.Version">
+                <label for="liked">Like preference</label>
+                <select id="liked" name="liked">
+                    <option value="true" selected="@Model.Liked">Liked</option>
+                    <option value="false" selected="@(!Model.Liked)">Not liked</option>
+                </select>
+                <button type="submit">Save</button>
+            </form>
+        }
+        @if (Model.Id != Guid.Empty && Model.Message is not null)
+        {
+            <p><a asp-page="/EditTitle" asp-route-id="@Model.Id">Review latest title</a></p>
+        }
+        <p><a asp-page="/Index">Back to WatchList</a></p>
+    </main>
+</body>
+</html>

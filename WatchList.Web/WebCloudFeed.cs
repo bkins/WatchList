@@ -59,7 +59,8 @@ internal sealed class WebCloudFeed(WebCloudPairingStore store, ILogger<WebCloudF
                 var titles = snapshot.Items.Where(item => !item.IsDeleted)
                                      .Select(item => new BrowseTitle
                                                      {
-                                                         Title    = item.Title
+                                                         Id       = item.Id
+                                                       , Title    = item.Title
                                                        , Category = item.Category
                                                      })
                                      .ToArray();

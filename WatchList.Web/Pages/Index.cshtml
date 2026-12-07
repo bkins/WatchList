@@ -1,5 +1,6 @@
 @page
 @model WatchList.Web.Pages.IndexModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 <!doctype html>
 <html lang="en">
 <head>
@@ -12,6 +13,16 @@
 <body>
     <main>
         <h1>WatchList</h1>
+        @if (Model.FullClient)
+        {
+            <form method="post" asp-page="/SignIn" asp-page-handler="SignOut">
+                <button type="submit">Sign out</button>
+            </form>
+            @if (TempData["TitleSaved"] is string saved)
+            {
+                <p role="status">@saved</p>
+            }
+        }
         @if (Model.Freshness is not null)
         {
             <p>@Model.Freshness</p>
@@ -19,7 +30,10 @@
 
         @if (Model.Unavailable)
         {
-            <p>The WatchList database is unavailable. Check the Windows host and try again.</p>
+            @if (!Model.FullClient)
+            {
+                <p>The WatchList database is unavailable. Check the Windows host and try again.</p>
+            }
             <a href="/">Try again</a>
         }
         else
@@ -60,6 +74,10 @@
                         <li>
                             <strong>@title.Title</strong>
                             <span>@title.DisplayCategory</span>
+                            @if (Model.FullClient && title.Id != Guid.Empty)
+                            {
+                                <a asp-page="/EditTitle" asp-route-id="@title.Id">Edit like preference for @title.Title</a>
+                            }
                         </li>
                     }
                 </ul>

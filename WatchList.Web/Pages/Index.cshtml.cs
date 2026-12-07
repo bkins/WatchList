@@ -12,6 +12,7 @@ public sealed class IndexModel(WatchListReader reader, ICloudBrowseFeed cloudFee
     public bool Unavailable { get; private set; }
     public int ListCount { get; private set; }
     public string? Freshness { get; private set; }
+    public bool FullClient => HttpContext?.User.Identity?.IsAuthenticated == true;
 
     public void OnGet(string? search, string? category)
     {
@@ -21,6 +22,13 @@ public sealed class IndexModel(WatchListReader reader, ICloudBrowseFeed cloudFee
         {
             var cloud = cloudFeed.State;
             Freshness = cloud.Status;
+            if (FullClient && cloud.Titles is null)
+            {
+                Freshness = "The synced list is unavailable. Try again shortly.";
+                Unavailable = true;
+                Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                return;
+            }
             var titles = cloud.Titles ?? (IReadOnlyList<BrowseTitle>)reader.ReadTitles();
             ListCount = titles.Count;
             Categories = titles.Select(title => title.DisplayCategory)
