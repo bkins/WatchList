@@ -9,7 +9,7 @@ internal sealed class LocalDiscovery(MulticastService multicast, ServiceDiscover
     public const string HostName = "watchlist.local";
     private ServiceProfile? _profile;
 
-    public static LocalDiscovery? Start(IPAddress address, ushort port, bool useHttps, ILogger logger)
+    public static LocalDiscovery? Start(IPAddress address, ushort port, ILogger logger)
     {
         var multicast = new MulticastService(interfaces => interfaces.Where(network =>
             network.GetIPProperties().UnicastAddresses.Any(binding => binding.Address.Equals(address))));
@@ -19,8 +19,7 @@ internal sealed class LocalDiscovery(MulticastService multicast, ServiceDiscover
         try
         {
             multicast.Start();
-            var scheme = useHttps ? "https" : "http";
-            var profile = new ServiceProfile("WatchList", $"_{scheme}._tcp", port, [address])
+            var profile = new ServiceProfile("WatchList", "_http._tcp", port, [address])
                           {
                               HostName = HostName
                           };
@@ -29,15 +28,15 @@ internal sealed class LocalDiscovery(MulticastService multicast, ServiceDiscover
                 discovery.Advertise(profile);
                 registration._profile = profile;
                 discovery.Announce(profile);
-                logger.LogInformation("Advertising {Scheme}://{HostName}:{Port}/ on the local network.", scheme, HostName, port);
+                logger.LogInformation("Advertising http://{HostName}:{Port}/ on the local network.", HostName, port);
                 return registration;
             }
 
-            logger.LogWarning("{HostName} is already in use.", HostName);
+            logger.LogWarning("{HostName} is already in use. Open WatchList using its IP address.", HostName);
         }
         catch (SocketException exception)
         {
-            logger.LogWarning(exception, "Local discovery is unavailable.");
+            logger.LogWarning(exception, "Local discovery is unavailable. Open WatchList using its IP address.");
         }
 
         registration.Dispose();

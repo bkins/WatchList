@@ -13,15 +13,9 @@
 <body>
     <main>
         <h1>WatchList</h1>
-        @if (Model.FullClient)
+        @if (Model.EditingEnabled && TempData["TitleSaved"] is string saved)
         {
-            <form method="post" asp-page="/SignIn" asp-page-handler="SignOut">
-                <button type="submit">Sign out</button>
-            </form>
-            @if (TempData["TitleSaved"] is string saved)
-            {
-                <p role="status">@saved</p>
-            }
+            <p role="status">@saved</p>
         }
         @if (Model.Freshness is not null)
         {
@@ -30,7 +24,7 @@
 
         @if (Model.Unavailable)
         {
-            @if (!Model.FullClient)
+            @if (!Model.EditingEnabled)
             {
                 <p>The WatchList database is unavailable. Check the Windows host and try again.</p>
             }
@@ -74,7 +68,7 @@
                         <li>
                             <strong>@title.Title</strong>
                             <span>@title.DisplayCategory</span>
-                            @if (Model.FullClient && title.Id != Guid.Empty)
+                            @if (Model.EditingEnabled && title.Id != Guid.Empty)
                             {
                                 <a asp-page="/EditTitle" asp-route-id="@title.Id">Edit like preference for @title.Title</a>
                             }

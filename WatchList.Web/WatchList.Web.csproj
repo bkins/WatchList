@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>1.2.0-rc.1</Version>
+    <Version>1.2.0-rc.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\CP.Shared.Primitives\CP.Shared.Primitives\CP.Shared.Primitives.csproj" />
@@ -13,7 +13,6 @@
     <PackageReference Include="Systola.Makaretu.Dns.Multicast" Version="2026.3.12" />
     <None Update="Start-WatchListWeb.ps1" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Start-WatchListWeb.cmd" CopyToPublishDirectory="PreserveNewest" />
-    <None Update="New-WatchListHomeCertificate.ps1" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Enable-WatchListWebFirewall.ps1" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

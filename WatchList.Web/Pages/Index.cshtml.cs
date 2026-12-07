@@ -3,7 +3,10 @@ using SQLite;
 
 namespace WatchList.Web.Pages;
 
-public sealed class IndexModel(WatchListReader reader, ICloudBrowseFeed cloudFeed, ILogger<IndexModel> logger) : PageModel
+public sealed class IndexModel(WatchListReader     reader
+                             , ICloudBrowseFeed    cloudFeed
+                             , ILogger<IndexModel> logger
+                             , WebSyncConnection?  editingConnection = null) : PageModel
 {
     public string Search { get; private set; } = string.Empty;
     public string Category { get; private set; } = string.Empty;
@@ -12,7 +15,7 @@ public sealed class IndexModel(WatchListReader reader, ICloudBrowseFeed cloudFee
     public bool Unavailable { get; private set; }
     public int ListCount { get; private set; }
     public string? Freshness { get; private set; }
-    public bool FullClient => HttpContext?.User.Identity?.IsAuthenticated == true;
+    public bool EditingEnabled => editingConnection is not null;
 
     public void OnGet(string? search, string? category)
     {
@@ -22,7 +25,7 @@ public sealed class IndexModel(WatchListReader reader, ICloudBrowseFeed cloudFee
         {
             var cloud = cloudFeed.State;
             Freshness = cloud.Status;
-            if (FullClient && cloud.Titles is null)
+            if (EditingEnabled && cloud.Titles is null)
             {
                 Freshness = "The synced list is unavailable. Try again shortly.";
                 Unavailable = true;

@@ -2,7 +2,7 @@
 param(
     [string] $InterfaceAlias
   , [string] $DatabasePath = (Join-Path $env:LOCALAPPDATA 'User Name\com.companyname.watchlists\Data\watchlist.db')
-  , [string] $FullClientCertificateThumbprint
+  , [switch] $EnableEditing
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +18,7 @@ $addresses = @(foreach ($profile in $profiles) {
 if ($addresses.Count -ne 1) {
     throw 'Connect to one private home network or run this script with -InterfaceAlias for the home adapter.'
 }
-if (!$FullClientCertificateThumbprint -and !(Test-Path -LiteralPath $DatabasePath -PathType Leaf)) {
+if (!$EnableEditing -and !(Test-Path -LiteralPath $DatabasePath -PathType Leaf)) {
     throw 'The Windows WatchList database was not found. Open WatchList first or pass the existing database path using -DatabasePath.'
 }
 
@@ -30,12 +30,11 @@ if (!(Test-Path -LiteralPath $server -PathType Leaf)) {
 $address = $addresses[0].IPAddress
 $interfaceIndex = $addresses[0].InterfaceIndex
 $options = @()
-if ($FullClientCertificateThumbprint) {
-    $options = @('--FullClientCertificateThumbprint', $FullClientCertificateThumbprint)
-    Write-Host "Open https://watchlist.local:48123/ in Safari on your home Wi-Fi."
-} else {
-    Write-Host "Open http://watchlist.local:48123/ in Safari on your home Wi-Fi."
-    Write-Host "IP fallback: http://${address}:48123/. Close this window to stop WatchList Web."
+if ($EnableEditing) {
+    $options = @('--EnableEditing', 'true')
+    Write-Host 'Editing is available to everyone who can reach WatchList on the home network.'
 }
+Write-Host "Open http://watchlist.local:48123/ in Safari on your home Wi-Fi."
+Write-Host "IP fallback: http://${address}:48123/. Close this window to stop WatchList Web."
 & $server --ListenAddress $address --DatabasePath $DatabasePath --DiscoveryInterface $interfaceIndex @options
 exit $LASTEXITCODE
