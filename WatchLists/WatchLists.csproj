@@ -23,7 +23,7 @@
 
 		<!-- Display name -->
 		<ApplicationTitle>WatchLists</ApplicationTitle>
-    <VersionPrefix>1.9.9</VersionPrefix>
+    <VersionPrefix>1.9.10</VersionPrefix>
 		<Version>$(VersionPrefix)</Version>
 
 		<!-- App Identifier -->

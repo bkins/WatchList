@@ -7,7 +7,6 @@
     xmlns:models="clr-namespace:WatchLists.MVVM.Models"
     xmlns:views="clr-namespace:WatchLists.MVVM.Views"
     x:DataType="viewmodels:WatchListViewModel"
-    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
     x:Class="WatchLists.MVVM.Views.MainPage"
     x:Name="PageReference"
     Title="WatchList">
@@ -26,6 +25,222 @@
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="12,8">
+        <Grid.Resources>
+            <DataTemplate x:Key="CategoryRowTemplate" x:DataType="viewmodels:WatchItemGroup">
+                <Frame Style="{StaticResource CardStyle}"
+                       Padding="12,10"
+                       Margin="0,4">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                        <Label Grid.Column="0"
+                               Text="{StaticResource VideoLibraryIcon}"
+                               FontFamily="MaterialIcons"
+                               FontSize="22"
+                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}"
+                               VerticalOptions="Center" />
+
+                        <Label Grid.Column="1"
+                               Text="{Binding CategoryName}"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}"
+                               VerticalOptions="Center" />
+
+                        <!-- Category Count Badge -->
+                        <Border Grid.Column="2"
+                                Padding="8,2"
+                                VerticalOptions="Center"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource LightSurfaceElevated}, Dark={StaticResource DarkSurfaceElevated}}">
+                            <Label Text="{Binding ItemCount}"
+                                   FontSize="11"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
+                        </Border>
+
+                        <!-- Expand / Collapse Indicator -->
+                        <Label Grid.Column="3"
+                               FontFamily="MaterialIcons"
+                               FontSize="22"
+                               VerticalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                               Text="{StaticResource ExpandLessIcon}">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding IsExpanded}"
+                                             Value="True">
+                                    <Setter Property="Text" Value="{StaticResource ExpandMoreIcon}" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Label"
+                                             Binding="{Binding IsExpanded}"
+                                             Value="False">
+                                    <Setter Property="Text" Value="{StaticResource ExpandLessIcon}" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                        <Button Grid.ColumnSpan="4"
+                                BackgroundColor="Transparent"
+                                BorderWidth="0"
+                                SemanticProperties.Description="{Binding CategoryName}"
+                                SemanticProperties.Hint="Expand or collapse category"
+                                Command="{Binding ViewModel.ToggleCategoryCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
+                                CommandParameter="{Binding}" />
+                    </Grid>
+                </Frame>
+            </DataTemplate>
+            <DataTemplate x:Key="WatchItemRowTemplate" x:DataType="models:WatchItem">
+                <SwipeView Margin="4,2">
+                    <SwipeView.RightItems>
+                        <SwipeItems Mode="Reveal">
+                            <SwipeItem Command="{Binding ViewModel.EditItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
+                                       CommandParameter="{Binding}"
+                                       Text="Edit">
+                                <SwipeItem.IconImageSource>
+                                    <FontImageSource Glyph="{StaticResource EditIcon}"
+                                                     FontFamily="MaterialIcons"
+                                                     Size="20"
+                                                     Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
+                                </SwipeItem.IconImageSource>
+                            </SwipeItem>
+                            <SwipeItem Command="{Binding ViewModel.DeleteItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
+                                       CommandParameter="{Binding}"
+                                       Text="Delete">
+                                <SwipeItem.IconImageSource>
+                                    <FontImageSource Glyph="{StaticResource DeleteIcon}"
+                                                     FontFamily="MaterialIcons"
+                                                     Size="20"
+                                                     Color="{StaticResource Tertiary}" />
+                                </SwipeItem.IconImageSource>
+                            </SwipeItem>
+                        </SwipeItems>
+                    </SwipeView.RightItems>
+
+                    <!-- Watch Item Card Container -->
+                    <Frame Style="{StaticResource CardStyle}"
+                           Padding="10"
+                           Margin="2,4">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
+                            <FlyoutBase.ContextFlyout>
+                                <MenuFlyout>
+                                    <MenuFlyoutItem Text="Edit"
+                                                    Command="{Binding ViewModel.EditItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
+                                                    CommandParameter="{Binding}" />
+                                    <MenuFlyoutItem Text="Delete"
+                                                    Command="{Binding ViewModel.DeleteItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
+                                                    CommandParameter="{Binding}" />
+                                </MenuFlyout>
+                            </FlyoutBase.ContextFlyout>
+
+                            <!-- Selection CheckBox (visible in selection mode) -->
+                            <CheckBox SemanticProperties.Description="{Binding Title, StringFormat='Select {0}'}" Grid.Column="0"
+                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                      IsVisible="{Binding ViewModel.IsSelectionMode, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
+                                      VerticalOptions="Center"
+                                      Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
+
+                            <!-- Poster Image -->
+                            <Border Grid.Column="1"
+                                    WidthRequest="55"
+                                    HeightRequest="82"
+                                    VerticalOptions="Center"
+                                    IsVisible="{Binding PosterUrl, Converter={StaticResource StringToBoolConverter}}">
+                                <Image Source="{Binding PosterUrl}" Aspect="AspectFill" />
+                            </Border>
+
+                            <!-- Media Details & Deep Link Tap Area -->
+                            <StackLayout Grid.Column="2" VerticalOptions="Center" Spacing="4">
+                                <StackLayout.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding ViewModel.OpenDeepLinkCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
+                                                          CommandParameter="{Binding}" />
+                                </StackLayout.GestureRecognizers>
+
+                                <Label Text="{Binding Title}"
+                                       FontAttributes="Bold"
+                                       FontSize="15"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}" />
+
+                                <StackLayout Orientation="Horizontal" Spacing="6">
+                                    <Border Padding="6,2"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource LightSurfaceElevated}, Dark={StaticResource DarkSurfaceElevated}}">
+                                        <Label Text="{Binding StreamingService}"
+                                               FontSize="11"
+                                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
+                                    </Border>
+
+                                    <Border Padding="6,2"
+                                            IsVisible="{Binding Type, Converter={StaticResource StringToBoolConverter}}"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource LightSurfaceElevated}, Dark={StaticResource DarkSurfaceElevated}}">
+                                        <Label Text="{Binding Type}"
+                                               FontSize="11"
+                                               TextColor="{AppThemeBinding Light={StaticResource SecondaryOnLight}, Dark={StaticResource Secondary}}" />
+                                    </Border>
+                                </StackLayout>
+
+                                <Label Text="{Binding AvailableStreamingServicesDisplay}"
+                                       FontSize="11"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                                       FontAttributes="Italic"
+                                       IsVisible="{Binding HasAvailableStreamingServices}" />
+                            </StackLayout>
+
+                            <!-- Quick Edit Button -->
+                            <ImageButton SemanticProperties.Description="{Binding Title, StringFormat='Edit {0}'}" Grid.Column="3"
+                                         MinimumWidthRequest="48"
+                                         MinimumHeightRequest="48"
+                                         Padding="4"
+                                         BackgroundColor="Transparent"
+                                         Command="{Binding ViewModel.EditItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
+                                         CommandParameter="{Binding}"
+                                         VerticalOptions="Center">
+                                <ImageButton.Source>
+                                    <FontImageSource Glyph="{StaticResource EditIcon}"
+                                                     FontFamily="MaterialIcons"
+                                                     Size="20"
+                                                     Color="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}" />
+                                </ImageButton.Source>
+                            </ImageButton>
+
+                            <!-- Liked Status Heart Icon -->
+                            <Image Grid.Column="4"
+                                   WidthRequest="24"
+                                   HeightRequest="24"
+                                   VerticalOptions="Center"
+                                   HorizontalOptions="End">
+                                <Image.Source>
+                                    <FileImageSource File="heart_outline.png" />
+                                </Image.Source>
+                                <Image.Triggers>
+                                    <DataTrigger TargetType="Image" Binding="{Binding IsLiked}" Value="True">
+                                        <Setter Property="Source" Value="heart_filled.png" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Image" Binding="{Binding IsLiked}" Value="False">
+                                        <Setter Property="Source" Value="heart_outline.png" />
+                                    </DataTrigger>
+                                </Image.Triggers>
+                            </Image>
+                        </Grid>
+                    </Frame>
+                </SwipeView>
+            </DataTemplate>
+            <DataTemplate x:Key="UnverifiedRowTemplate" x:DataType="models:UnverifiedMuseItem">
+                <Frame Style="{StaticResource CardStyle}" Padding="12" Margin="2,4">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="15" />
+                        <Label Text="{Binding ReleaseYear, StringFormat='Year: {0}'}" />
+                        <Label Text="{Binding Description}" />
+                        <Label Text="{Binding Section, StringFormat='Muse section: {0}'}" FontSize="11" />
+                        <Button Text="Reimport" Clicked="ReimportUnverified" AutomationId="UnverifiedReimport" />
+                        <Label Text="{Binding SourceUrl}" FontSize="11" TextColor="{StaticResource Primary}" LineBreakMode="MiddleTruncation">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OpenUnverifiedSource" />
+                            </Label.GestureRecognizers>
+                        </Label>
+                    </VerticalStackLayout>
+                </Frame>
+            </DataTemplate>
+            <views:WatchListRowTemplateSelector x:Key="WatchListRowTemplates"
+                                                CategoryTemplate="{StaticResource CategoryRowTemplate}"
+                                                WatchItemTemplate="{StaticResource WatchItemRowTemplate}"
+                                                UnverifiedTemplate="{StaticResource UnverifiedRowTemplate}" />
+        </Grid.Resources>
 
         <!-- Header Stat Cards & App Header -->
         <ScrollView x:Name="HeaderScroll" Grid.Row="0" MaximumHeightRequest="320">
@@ -154,237 +369,15 @@
                        Margin="0" />
         </Border>
 
-        <!-- CollectionView Bound to Category Groups -->
         <CollectionView Grid.Row="2"
                         AutomationId="WatchItemCollectionView"
-                        ItemsSource="{Binding FilteredWatchItemGroups}"
-                        VerticalOptions="FillAndExpand">
+                        ItemsSource="{Binding VisibleRows}"
+                        ItemTemplate="{StaticResource WatchListRowTemplates}"
+                        ItemsUpdatingScrollMode="KeepScrollOffset">
             <CollectionView.EmptyView>
                 <Label Text="No titles here yet. Add media or change your search."
                        Padding="16" HorizontalTextAlignment="Center" />
             </CollectionView.EmptyView>
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="viewmodels:WatchItemGroup">
-                    <toolkit:Expander IsExpanded="{Binding IsExpanded}">
-                        <toolkit:Expander.Header>
-                            <!-- Category Header Card -->
-                            <Frame Style="{StaticResource CardStyle}"
-                                   Padding="12,10"
-                                   Margin="0,4">
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                                    <Label Grid.Column="0"
-                                           Text="{StaticResource VideoLibraryIcon}"
-                                           FontFamily="MaterialIcons"
-                                           FontSize="22"
-                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}"
-                                           VerticalOptions="Center" />
-
-                                    <Label Grid.Column="1"
-                                           Text="{Binding CategoryName}"
-                                           FontSize="15"
-                                           FontAttributes="Bold"
-                                           TextColor="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}"
-                                           VerticalOptions="Center" />
-
-                                    <!-- Category Count Badge -->
-                                    <Border Grid.Column="2"
-                                            Padding="8,2"
-                                            VerticalOptions="Center"
-                                            BackgroundColor="{AppThemeBinding Light={StaticResource LightSurfaceElevated}, Dark={StaticResource DarkSurfaceElevated}}">
-                                        <Label Text="{Binding ItemCount}"
-                                               FontSize="11"
-                                               FontAttributes="Bold"
-                                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
-                                    </Border>
-
-                                    <!-- Expand / Collapse Indicator -->
-                                    <Label Grid.Column="3"
-                                           FontFamily="MaterialIcons"
-                                           FontSize="22"
-                                           VerticalOptions="Center"
-                                           TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
-                                           Text="{StaticResource ExpandLessIcon}">
-                                        <Label.Triggers>
-                                            <DataTrigger TargetType="Label"
-                                                         Binding="{Binding Source={RelativeSource AncestorType={x:Type toolkit:Expander}}, Path=IsExpanded}"
-                                                         Value="True">
-                                                <Setter Property="Text" Value="{StaticResource ExpandMoreIcon}" />
-                                            </DataTrigger>
-                                            <DataTrigger TargetType="Label"
-                                                         Binding="{Binding Source={RelativeSource AncestorType={x:Type toolkit:Expander}}, Path=IsExpanded}"
-                                                         Value="False">
-                                                <Setter Property="Text" Value="{StaticResource ExpandLessIcon}" />
-                                            </DataTrigger>
-                                        </Label.Triggers>
-                                    </Label>
-                                </Grid>
-                            </Frame>
-                        </toolkit:Expander.Header>
-                        <toolkit:Expander.Content>
-                            <VerticalStackLayout>
-                            <CollectionView ItemsSource="{Binding Items}" SelectionMode="None">
-                                <CollectionView.ItemTemplate>
-                                    <DataTemplate x:DataType="models:WatchItem">
-                                        <SwipeView Margin="4,2">
-                                            <SwipeView.RightItems>
-                                                <SwipeItems Mode="Reveal">
-                                                    <SwipeItem Command="{Binding ViewModel.EditItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
-                                                               CommandParameter="{Binding}"
-                                                               Text="Edit">
-                                                        <SwipeItem.IconImageSource>
-                                                            <FontImageSource Glyph="{StaticResource EditIcon}"
-                                                                             FontFamily="MaterialIcons"
-                                                                             Size="20"
-                                                                             Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
-                                                        </SwipeItem.IconImageSource>
-                                                    </SwipeItem>
-                                                    <SwipeItem Command="{Binding ViewModel.DeleteItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
-                                                               CommandParameter="{Binding}"
-                                                               Text="Delete">
-                                                        <SwipeItem.IconImageSource>
-                                                            <FontImageSource Glyph="{StaticResource DeleteIcon}"
-                                                                             FontFamily="MaterialIcons"
-                                                                             Size="20"
-                                                                             Color="{StaticResource Tertiary}" />
-                                                        </SwipeItem.IconImageSource>
-                                                    </SwipeItem>
-                                                </SwipeItems>
-                                            </SwipeView.RightItems>
-
-                                            <!-- Watch Item Card Container -->
-                                            <Frame Style="{StaticResource CardStyle}"
-                                                   Padding="10"
-                                                   Margin="2,4">
-                                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
-                                                    <FlyoutBase.ContextFlyout>
-                                                        <MenuFlyout>
-                                                            <MenuFlyoutItem Text="Edit"
-                                                                            Command="{Binding ViewModel.EditItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
-                                                                            CommandParameter="{Binding}" />
-                                                            <MenuFlyoutItem Text="Delete"
-                                                                            Command="{Binding ViewModel.DeleteItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
-                                                                            CommandParameter="{Binding}" />
-                                                        </MenuFlyout>
-                                                    </FlyoutBase.ContextFlyout>
-
-                                                    <!-- Selection CheckBox (visible in selection mode) -->
-                                                    <CheckBox SemanticProperties.Description="{Binding Title, StringFormat='Select {0}'}" Grid.Column="0"
-                                                              IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                              IsVisible="{Binding ViewModel.IsSelectionMode, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
-                                                              VerticalOptions="Center"
-                                                              Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
-
-                                                    <!-- Poster Image -->
-                                                    <Border Grid.Column="1"
-                                                            WidthRequest="55"
-                                                            HeightRequest="82"
-                                                            VerticalOptions="Center"
-                                                            IsVisible="{Binding PosterUrl, Converter={StaticResource StringToBoolConverter}}">
-                                                        <Image Source="{Binding PosterUrl}" Aspect="AspectFill" />
-                                                    </Border>
-
-                                                    <!-- Media Details & Deep Link Tap Area -->
-                                                    <StackLayout Grid.Column="2" VerticalOptions="Center" Spacing="4">
-                                                        <StackLayout.GestureRecognizers>
-                                                            <TapGestureRecognizer Command="{Binding ViewModel.OpenDeepLinkCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
-                                                                                  CommandParameter="{Binding}" />
-                                                        </StackLayout.GestureRecognizers>
-
-                                                        <Label Text="{Binding Title}"
-                                                               FontAttributes="Bold"
-                                                               FontSize="15"
-                                                               TextColor="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}" />
-
-                                                        <StackLayout Orientation="Horizontal" Spacing="6">
-                                                            <Border Padding="6,2"
-                                                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightSurfaceElevated}, Dark={StaticResource DarkSurfaceElevated}}">
-                                                                <Label Text="{Binding StreamingService}"
-                                                                       FontSize="11"
-                                                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
-                                                            </Border>
-
-                                                            <Border Padding="6,2"
-                                                                    IsVisible="{Binding Type, Converter={StaticResource StringToBoolConverter}}"
-                                                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightSurfaceElevated}, Dark={StaticResource DarkSurfaceElevated}}">
-                                                                <Label Text="{Binding Type}"
-                                                                       FontSize="11"
-                                                                       TextColor="{AppThemeBinding Light={StaticResource SecondaryOnLight}, Dark={StaticResource Secondary}}" />
-                                                            </Border>
-                                                        </StackLayout>
-
-                                                        <Label Text="{Binding AvailableStreamingServicesDisplay}"
-                                                               FontSize="11"
-                                                               TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
-                                                               FontAttributes="Italic"
-                                                               IsVisible="{Binding HasAvailableStreamingServices}" />
-                                                    </StackLayout>
-
-                                                    <!-- Quick Edit Button -->
-                                                    <ImageButton SemanticProperties.Description="{Binding Title, StringFormat='Edit {0}'}" Grid.Column="3"
-                                                                 MinimumWidthRequest="48"
-                                                                 MinimumHeightRequest="48"
-                                                                 Padding="4"
-                                                                 BackgroundColor="Transparent"
-                                                                 Command="{Binding ViewModel.EditItemCommand, Source={x:Reference PageReference}, x:DataType={x:Type views:MainPage}}"
-                                                                 CommandParameter="{Binding}"
-                                                                 VerticalOptions="Center">
-                                                        <ImageButton.Source>
-                                                            <FontImageSource Glyph="{StaticResource EditIcon}"
-                                                                             FontFamily="MaterialIcons"
-                                                                             Size="20"
-                                                                             Color="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}" />
-                                                        </ImageButton.Source>
-                                                    </ImageButton>
-
-                                                    <!-- Liked Status Heart Icon -->
-                                                    <Image Grid.Column="4"
-                                                           WidthRequest="24"
-                                                           HeightRequest="24"
-                                                           VerticalOptions="Center"
-                                                           HorizontalOptions="End">
-                                                        <Image.Source>
-                                                            <FileImageSource File="heart_outline.png" />
-                                                        </Image.Source>
-                                                        <Image.Triggers>
-                                                            <DataTrigger TargetType="Image" Binding="{Binding IsLiked}" Value="True">
-                                                                <Setter Property="Source" Value="heart_filled.png" />
-                                                            </DataTrigger>
-                                                            <DataTrigger TargetType="Image" Binding="{Binding IsLiked}" Value="False">
-                                                                <Setter Property="Source" Value="heart_outline.png" />
-                                                            </DataTrigger>
-                                                        </Image.Triggers>
-                                                    </Image>
-                                                </Grid>
-                                            </Frame>
-                                        </SwipeView>
-                                    </DataTemplate>
-                                </CollectionView.ItemTemplate>
-                            </CollectionView>
-                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding UnverifiedItems}" Padding="10,4" Spacing="8">
-                                <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="models:UnverifiedMuseItem">
-                                        <Frame Style="{StaticResource CardStyle}" Padding="12" Margin="2,4">
-                                            <VerticalStackLayout Spacing="4">
-                                                <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="15" />
-                                                <Label Text="{Binding ReleaseYear, StringFormat='Year: {0}'}" />
-                                                <Label Text="{Binding Description}" />
-                                                <Label Text="{Binding Section, StringFormat='Muse section: {0}'}" FontSize="11" />
-                                                <Button Text="Reimport" Clicked="ReimportUnverified" AutomationId="UnverifiedReimport" />
-                                                <Label Text="{Binding SourceUrl}" FontSize="11" TextColor="{StaticResource Primary}" LineBreakMode="MiddleTruncation">
-                                                    <Label.GestureRecognizers>
-                                                        <TapGestureRecognizer Tapped="OpenUnverifiedSource" />
-                                                    </Label.GestureRecognizers>
-                                                </Label>
-                                            </VerticalStackLayout>
-                                        </Frame>
-                                    </DataTemplate>
-                                </BindableLayout.ItemTemplate>
-                            </VerticalStackLayout>
-                            </VerticalStackLayout>
-                        </toolkit:Expander.Content>
-                    </toolkit:Expander>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
         </CollectionView>
     </Grid>
 </ContentPage>

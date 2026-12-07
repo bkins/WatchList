@@ -19,7 +19,8 @@ public partial class WatchListViewModel : ObservableObject, IDisposable
     private bool                      _loadInProgress;
     private bool                      _reloadRequested;
     private ObservableCollection<WatchItemGroup> _watchItemGroups = new();
-    private ObservableCollection<WatchItemGroup> _filteredWatchItemGroups = new();
+    private IReadOnlyList<WatchItemGroup> _filteredWatchItemGroups = [];
+    private IReadOnlyList<object> _visibleRows = [];
     private ObservableCollection<CategoryStatCardItem> _categoryStats = new();
 
     [ObservableProperty]
@@ -46,10 +47,10 @@ public partial class WatchListViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _watchItemGroups, value);
     }
 
-    public ObservableCollection<WatchItemGroup> FilteredWatchItemGroups
+    public IReadOnlyList<object> VisibleRows
     {
-        get => _filteredWatchItemGroups;
-        private set => SetProperty(ref _filteredWatchItemGroups, value);
+        get => _visibleRows;
+        private set => SetProperty(ref _visibleRows, value);
     }
 
     public WatchListViewModel(WatchListService watchListService, SettingsService settingsService)
@@ -197,8 +198,9 @@ public partial class WatchListViewModel : ObservableObject, IDisposable
         if (group != null)
         {
             group.Items.Remove(item);
-            if (group.Items.Count == 0)
+            if (group.ItemCount == 0)
                 WatchItemGroups.Remove(group);
+            FilterGroups();
         }
     }
 
@@ -240,6 +242,12 @@ public partial class WatchListViewModel : ObservableObject, IDisposable
                 await Task.Yield();
                 var managedCategories = await _settingsService.GetOptionsAsync(SettingType.Categories);
                 var loadedData = await Task.Run(() => BuildGroupedWatchItems(managedCategories));
+                var expandedByName = WatchItemGroups.ToDictionary(group => group.CategoryName, group => group.IsExpanded);
+                foreach (var group in loadedData.Groups)
+                {
+                    if (expandedByName.TryGetValue(group.CategoryName, out var expanded))
+                        group.IsExpanded = expanded;
+                }
 
                 WatchItemGroups = new ObservableCollection<WatchItemGroup>(loadedData.Groups);
 
@@ -335,21 +343,27 @@ public partial class WatchListViewModel : ObservableObject, IDisposable
             stat.IsSelected = stat.CategoryName.EqualsIgnoreCase(categoryName);
         }
 
-        if (categoryName.EqualsIgnoreCase("All"))
+        foreach (var group in WatchItemGroups)
         {
-            foreach (var group in WatchItemGroups)
-            {
-                group.IsExpanded = true;
-            }
+            group.IsExpanded = categoryName.EqualsIgnoreCase("All") || group.CategoryName.EqualsIgnoreCase(categoryName);
         }
-        else
+        foreach (var group in _filteredWatchItemGroups)
         {
-            foreach (var group in WatchItemGroups)
-            {
-                group.IsExpanded = group.CategoryName.EqualsIgnoreCase(categoryName);
-            }
+            group.IsExpanded = categoryName.EqualsIgnoreCase("All") || group.CategoryName.EqualsIgnoreCase(categoryName);
         }
+        RefreshVisibleRows();
+    }
 
+    [RelayCommand]
+    private void ToggleCategory(WatchItemGroup group)
+    {
+        var expanded = !group.IsExpanded;
+        group.IsExpanded = expanded;
+        var original = WatchItemGroups.FirstOrDefault(candidate => candidate.CategoryName == group.CategoryName);
+        if (original is not null)
+            original.IsExpanded = expanded;
+
+        RefreshVisibleRows();
     }
 
     partial void OnSearchTextChanged(string value)
@@ -397,7 +411,9 @@ public partial class WatchListViewModel : ObservableObject, IDisposable
             }
         }
 
-        FilteredWatchItemGroups = new ObservableCollection<WatchItemGroup>(filteredGroups);
+        _filteredWatchItemGroups = filteredGroups;
+        RefreshVisibleRows();
     }
 
+    private void RefreshVisibleRows() => VisibleRows = WatchListRows.Create(_filteredWatchItemGroups);
 }
