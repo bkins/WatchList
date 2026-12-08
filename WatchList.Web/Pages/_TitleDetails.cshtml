@@ -1,0 +1,54 @@
+@model WatchList.Web.BrowseTitle
+@using WatchList.Web
+@using WatchLists.Services.MuseImport
+@{
+    var item = Model.Item;
+    var poster = BrowserLinks.HttpUrl(item.PosterUrl);
+    var streamingLink = BrowserLinks.HttpUrl(item.DeepLinkUri);
+}
+<details>
+    <summary>Title details</summary>
+    @if (poster is not null)
+    {
+        <img class="poster" src="@poster" alt="Poster for @item.Title" loading="lazy" referrerpolicy="no-referrer">
+    }
+    <p>@(string.IsNullOrWhiteSpace(item.Type) ? "Title type unavailable" : item.Type)</p>
+    <h2>Overview</h2>
+    <p>@(string.IsNullOrWhiteSpace(item.Overview) ? "No overview is saved." : item.Overview)</p>
+    <h2>Streaming</h2>
+    @if (!string.IsNullOrWhiteSpace(item.StreamingService))
+    {
+        <p>Saved service: @item.StreamingService</p>
+    }
+    <p>@(string.IsNullOrWhiteSpace(item.AvailableStreamingServices)
+        ? "No streaming availability is saved."
+        : item.AvailableStreamingServices)</p>
+    @if (streamingLink is not null)
+    {
+        <a href="@streamingLink" rel="noreferrer">Open saved streaming link</a>
+    }
+    <h2>Recommendations</h2>
+    @if (Model.Recommendations.Count == 0)
+    {
+        <p>No recommendations are saved.</p>
+    }
+    @foreach (var recommendation in Model.Recommendations.OrderByDescending(link => link.IsPrimary == true))
+    {
+        var fields = RecommendationMetadata.Effective(recommendation);
+        var source = BrowserLinks.HttpUrl(fields.GetValueOrDefault(RecommendationField.SourceUrl));
+        <details>
+            <summary>@(fields.GetValueOrDefault(RecommendationField.Recommender) ?? "Recommendation")@(RecommendationMetadata.HasSpoilers(recommendation) ? " (contains spoilers)" : "")</summary>
+            <dl>
+                @foreach (var field in fields.Where(field => field.Key is not (RecommendationField.SourceUrl or RecommendationField.ContainsSpoilers) && !string.IsNullOrWhiteSpace(field.Value)))
+                {
+                    <dt>@System.Text.RegularExpressions.Regex.Replace(field.Key.ToString(), "(?<!^)[A-Z]", " $0")</dt>
+                    <dd>@field.Value</dd>
+                }
+            </dl>
+            @if (source is not null)
+            {
+                <a href="@source" rel="noreferrer">Open recommendation source</a>
+            }
+        </details>
+    }
+</details>

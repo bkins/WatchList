@@ -56,13 +56,11 @@ internal sealed class WebCloudFeed(WebCloudPairingStore store, ILogger<WebCloudF
 
                 var result = await remote.FetchAsync(stoppingToken);
                 var snapshot = result.Envelope?.Decode() ?? throw new InvalidDataException("The paired Firebase list is missing.");
+                var recommendations = snapshot.Links.Where(link => link.IsRemoved != true)
+                                              .ToLookup(link => link.WatchItemId);
                 var titles = snapshot.Items.Where(item => !item.IsDeleted)
-                                     .Select(item => new BrowseTitle
-                                                     {
-                                                         Id       = item.Id
-                                                       , Title    = item.Title
-                                                       , Category = item.Category
-                                                     })
+                                     .Select(item => new BrowseTitle(item.ToWatchItem()
+                                         , recommendations[item.Id].Select(link => link.ToRecommendation()).ToArray()))
                                      .ToArray();
                 Volatile.Write(ref _state, new CloudBrowseState(titles, "Showing the synced list."));
             }

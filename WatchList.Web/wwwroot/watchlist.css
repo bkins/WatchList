@@ -84,3 +84,11 @@ li span { font-size: .9rem; }
 @media (min-width: 34rem) {
     form { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
 }
+
+.checkbox { width: 1.25rem; min-height: 1.25rem; vertical-align: middle; }
+summary { cursor: pointer; padding-block: .5rem; }
+.poster { display: block; width: min(100%, 12rem); height: auto; }
+dd { white-space: pre-wrap; margin-inline-start: 1rem; }
+
+.editor { grid-template-columns: 1fr; }
+.danger { background: #ffc4cf; }

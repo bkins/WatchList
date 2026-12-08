@@ -1,0 +1,61 @@
+@page
+@model WatchList.Web.Pages.DeleteTitlesModel
+@using WatchList.Web.Pages
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Delete titles · WatchList</title>
+    <link rel="stylesheet" href="/watchlist.css">
+</head>
+<body>
+    <main>
+        <h1>@(Model.Confirming ? "Confirm deletion" : "Select titles to delete")</h1>
+        @if (Model.Message is not null)
+        {
+            <p role="status">@Model.Message</p>
+        }
+        @if (Model.Confirming && Model.CanDelete)
+        {
+            <p>Delete @Model.Selected.Length @(Model.Selected.Length == 1 ? "title" : "titles") from the shared list?</p>
+            <ul class="titles" role="list">
+                @foreach (var title in Model.Titles)
+                {
+                    <li>@title.Title</li>
+                }
+            </ul>
+            <form class="editor" method="post" asp-page-handler="Confirm">
+                @foreach (var selection in Model.Selected)
+                {
+                    <input type="hidden" name="Selected" value="@selection">
+                }
+                <button class="danger" type="submit">Confirm deletion</button>
+            </form>
+        }
+        else if (Model.Message is null && Model.Titles.Length > 0)
+        {
+            <div class="results">
+                <a href="/DeleteTitles?selectAll=true">Select all saved titles</a>
+                <a asp-route-search="@Request.Query["search"]" asp-route-category="@Request.Query["category"]" asp-route-watched="@Request.Query["watched"]" asp-route-selectAll="false">Clear selection</a>
+            </div>
+            <form class="editor" method="post" asp-page-handler="Preview">
+                <ul class="titles" role="list">
+                    @foreach (var title in Model.Titles)
+                    {
+                        var selection = DeleteTitlesModel.Selection(title);
+                        <li><label><input class="checkbox" type="checkbox" name="Selected" value="@selection" checked="@Model.Selected.Contains(selection)"> @title.Title · @title.DisplayCategory</label></li>
+                    }
+                </ul>
+                <button type="submit">Review deletion</button>
+            </form>
+        }
+        else if (Model.Message is null)
+        {
+            <p>There are no saved titles to select.</p>
+        }
+        <p><a asp-page="/Index">Back to WatchList</a></p>
+    </main>
+</body>
+</html>

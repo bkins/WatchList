@@ -6,32 +6,44 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Edit title · WatchList</title>
+    <title>Title editor · WatchList</title>
     <link rel="stylesheet" href="/watchlist.css">
 </head>
 <body>
     <main>
-        <h1>@(string.IsNullOrEmpty(Model.Title) ? "Edit title" : Model.Title)</h1>
+        <h1>@(Model.Version is null && Model.CanSave ? "Add title" : "Edit title")</h1>
         @if (Model.Message is not null)
         {
             <p role="status">@Model.Message</p>
         }
-        @if (Model.Version.Length > 0)
+        @if (Model.ShowDraft)
         {
-            <form method="post" asp-page="/EditTitle">
-                <input type="hidden" name="id" value="@Model.Id">
-                <input type="hidden" name="version" value="@Model.Version">
-                <label for="liked">Like preference</label>
-                <select id="liked" name="liked">
-                    <option value="true" selected="@Model.Liked">Liked</option>
-                    <option value="false" selected="@(!Model.Liked)">Not liked</option>
-                </select>
-                <button type="submit">Save</button>
+            <form class="editor" method="post" asp-page="/EditTitle">
+                <input asp-for="Id" type="hidden">
+                <input asp-for="Version" type="hidden">
+                <div class="field"><label asp-for="Draft.Title">Title</label><input asp-for="Draft.Title" required><span asp-validation-for="Draft.Title"></span></div>
+                <div class="field"><label asp-for="Draft.Type">Media type</label><input asp-for="Draft.Type"></div>
+                <div class="field"><label asp-for="Draft.Category">Category</label><input asp-for="Draft.Category"></div>
+                <div class="field"><label asp-for="Draft.StreamingService">Streaming service</label><input asp-for="Draft.StreamingService"></div>
+                <div class="field"><label asp-for="Draft.DeepLinkUri">App or web link</label><input asp-for="Draft.DeepLinkUri" inputmode="url"></div>
+                <label><input class="checkbox" asp-for="Draft.Watched"> Watched</label>
+                <label><input class="checkbox" asp-for="Draft.Liked"> Liked</label>
+                @if (Model.CanSave)
+                {
+                    <button type="submit">Save</button>
+                }
             </form>
         }
-        @if (Model.Id != Guid.Empty && Model.Message is not null)
+        @if (!Model.CanSave && Model.Id != Guid.Empty)
         {
-            <p><a asp-page="/EditTitle" asp-route-id="@Model.Id">Review latest title</a></p>
+            <p><a asp-page="/EditTitle" asp-route-id="@Model.Id" target="_blank" rel="noopener">Open latest title</a></p>
+        }
+        @if (Model.CanSave && Model.Version is not null)
+        {
+            <form class="editor" method="post" asp-page="/DeleteTitles" asp-page-handler="Preview">
+                <input type="hidden" name="Selected" value="@($"{Model.Id:N}:{Model.Version}")">
+                <button class="danger" type="submit">Review deletion</button>
+            </form>
         }
         <p><a asp-page="/Index">Back to WatchList</a></p>
     </main>

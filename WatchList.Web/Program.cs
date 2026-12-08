@@ -70,6 +70,7 @@ if (builder.Configuration["CloudSetup"] is { } cloudSetup)
 SQLitePCL.Batteries_V2.Init();
 builder.Services.AddSingleton(new WatchListReader(databasePath));
 builder.Services.AddSingleton(pairingStore);
+builder.Services.AddSingleton(new WebTitleSettings(Path.GetDirectoryName(databasePath)!));
 builder.Services.AddSingleton<WebCloudFeed>();
 builder.Services.AddSingleton<ICloudBrowseFeed>(services => services.GetRequiredService<WebCloudFeed>());
 builder.Services.AddHostedService(services => services.GetRequiredService<WebCloudFeed>());
@@ -85,7 +86,7 @@ if (editingEnabled)
 var app = builder.Build();
 app.Use(async (context, next) =>
 {
-    context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+    context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; img-src https: http:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers.CacheControl = "no-store";
     if (!editingEnabled && !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
@@ -103,7 +104,7 @@ if (!editingEnabled)
 {
     app.Use(async (context, next) =>
     {
-        if (context.Request.Path.StartsWithSegments("/EditTitle"))
+        if (context.Request.Path.StartsWithSegments("/EditTitle") || context.Request.Path.StartsWithSegments("/DeleteTitles"))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
