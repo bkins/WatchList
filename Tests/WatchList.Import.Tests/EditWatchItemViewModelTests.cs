@@ -109,6 +109,30 @@ public sealed class EditWatchItemViewModelTests
         Assert.Equal(originalRecommendations, JsonSerializer.Serialize(recommendations.GetAll().OrderBy(link => link.SourceKey)));
     }
 
+    [Fact]
+    public async Task Save_RatingChangedAndCleared_ReopensWithTheSavedSelection()
+    {
+        using var database = new DisposableImportDatabase();
+        var settings = new SettingsService(database.DirectoryPath);
+        using var service = new WatchListService(settings, database.DatabasePath);
+        var item = new WatchItem { Title = "Synthetic rating fixture", IsLiked = true };
+        database.Connection.Insert(item);
+        var editor = CreateEditor(service, settings);
+        await editor.LoadItem(item.Id.ToString());
+        Assert.Equal((int)WatchRating.Liked, editor.SelectedRatingIndex);
+
+        editor.SelectedRatingIndex = (int)WatchRating.Loved;
+        await editor.Save();
+        var reopened = CreateEditor(service, settings);
+        await reopened.LoadItem(item.Id.ToString());
+        Assert.Equal((int)WatchRating.Loved, reopened.SelectedRatingIndex);
+
+        reopened.SelectedRatingIndex = (int)WatchRating.Unrated;
+        await reopened.Save();
+
+        Assert.Equal(WatchRating.Unrated, database.Connection.Get<WatchItem>(item.Id).Rating);
+    }
+
     [Theory]
     [InlineData("Consider Watching", "Consider Watching")]
     [InlineData("", "Finished Watching")]

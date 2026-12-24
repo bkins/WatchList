@@ -99,6 +99,8 @@ internal static class WatchListBackupValidator
         var query = $"PRAGMA table_xinfo(\"{table}\")";
         var actual = connection.Query<BackupColumn>(query).OrderBy(column => column.Name).ToArray();
         var known  = expected.Query<BackupColumn>(query).OrderBy(column => column.Name).ToArray();
+        if (table == "WatchItems" && actual.All(column => column.Name != nameof(WatchItem.ExtendedRating)))
+            known = known.Where(column => column.Name != nameof(WatchItem.ExtendedRating)).ToArray();
         if (table == "MovieRecommendation" && actual.All(column => !IsEnhancedColumn(column.Name)))
             known = known.Where(column => !IsEnhancedColumn(column.Name)).ToArray();
         if (actual.Length != known.Length
@@ -116,6 +118,8 @@ internal static class WatchListBackupValidator
             var invalid = required ? $"typeof({value}) != '{storage}'" : $"typeof({value}) NOT IN ('null','{storage}')";
             if (column.Name is "IsWatched" or "IsLiked" or "IsDeleted" or "IsPrimary" or "IsRemoved")
                 invalid += $" OR {value} NOT IN (0,1)";
+            if (column.Name == nameof(WatchItem.ExtendedRating))
+                invalid += $" OR {value} NOT IN ({(int)WatchRating.Disliked},{(int)WatchRating.Loved})";
             if (connection.ExecuteScalar<int>($"SELECT EXISTS(SELECT 1 FROM \"{table}\" WHERE {invalid})") != 0)
                 throw new InvalidDataException("This backup contains a value in an incompatible SQLite format.");
         }

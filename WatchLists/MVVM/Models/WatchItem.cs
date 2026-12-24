@@ -25,7 +25,53 @@ public class WatchItem : ObservableObject
 
     public bool     IsWatched                  { get; set; }
 
-    public bool     IsLiked                    { get; set; }
+    private bool _isLiked;
+    private WatchRating? _extendedRating;
+
+    public bool IsLiked
+    {
+        get => _isLiked;
+        set
+        {
+            if (SetProperty(ref _isLiked, value))
+                NotifyRatingChanged();
+        }
+    }
+
+    public WatchRating? ExtendedRating
+    {
+        get => _extendedRating;
+        set
+        {
+            if (SetProperty(ref _extendedRating, value))
+                NotifyRatingChanged();
+        }
+    }
+
+    private void NotifyRatingChanged()
+    {
+        OnPropertyChanged(nameof(Rating));
+        OnPropertyChanged(nameof(RatingLabel));
+        OnPropertyChanged(nameof(RatingSymbol));
+    }
+
+    [Ignore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public WatchRating Rating => WatchRatings.Resolve(IsLiked, ExtendedRating);
+
+    [Ignore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string RatingLabel => Rating == WatchRating.Unrated ? string.Empty : WatchRatings.Labels[(int)Rating];
+
+    [Ignore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string RatingSymbol => Rating switch
+    {
+        WatchRating.Disliked => "👎"
+      , WatchRating.Liked    => "👍"
+      , WatchRating.Loved    => "♥"
+      , _ => string.Empty
+    };
 
     [Indexed]
     public bool     IsDeleted                  { get; set; } = false;

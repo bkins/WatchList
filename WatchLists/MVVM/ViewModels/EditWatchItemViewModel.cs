@@ -19,8 +19,9 @@ namespace WatchLists.MVVM.ViewModels;
 public partial class EditWatchItemViewModel : ObservableObject
 {
     [ObservableProperty] public partial bool IsWatched { get; set; }
-    [ObservableProperty] public partial bool IsLiked { get; set; }
-    [ObservableProperty] public partial bool IsDisliked { get; set; }
+    public static System.Collections.IList RatingLabels => (System.Collections.IList)WatchRatings.Labels;
+
+    [ObservableProperty] public partial int SelectedRatingIndex { get; set; }
     [ObservableProperty] public partial string SelectedType { get; set; } = string.Empty;
     [ObservableProperty] public partial WatchItem EditableItem { get; set; } = new();
     [ObservableProperty] public partial string MovieTitle { get; set; } = string.Empty;
@@ -198,6 +199,7 @@ public partial class EditWatchItemViewModel : ObservableObject
                          , Category                   = EditableItem.Category
                          , IsWatched                  = EditableItem.IsWatched
                          , IsLiked                    = EditableItem.IsLiked
+                         , ExtendedRating             = EditableItem.ExtendedRating
                          , DeepLinkUri                = finalDeepLink
                          , Type                       = detectedType
                          , PreviousCategory           = EditableItem.PreviousCategory
@@ -405,6 +407,7 @@ public partial class EditWatchItemViewModel : ObservableObject
         OriginalItem.LastUpdated                = DateTime.Now;
         OriginalItem.IsWatched                  = IsWatched;
         OriginalItem.IsLiked                    = EditableItem.IsLiked;
+        OriginalItem.ExtendedRating             = EditableItem.ExtendedRating;
         OriginalItem.Type                       = EditableItem.Type;
 
         if (!_watchListService.UpdateWatchItem(OriginalItem, _databaseGeneration))
@@ -419,12 +422,12 @@ public partial class EditWatchItemViewModel : ObservableObject
     private static Task ShowRestoredWatchListAsync()
         => Shell.Current.DisplayAlertAsync("WatchList restored", "Close this editor and reopen the item before editing.", "OK");
 
-    [RelayCommand]
-    private void ToggleIsLiked (bool like)
+    partial void OnSelectedRatingIndexChanged(int value)
     {
-        IsLiked              = like;
-        IsDisliked           = ! like;
-        EditableItem.IsLiked = like;
+        if (value < 0 || value >= RatingLabels.Count)
+            return;
+
+        (EditableItem.IsLiked, EditableItem.ExtendedRating) = WatchRatings.Store((WatchRating)value);
     }
 
     [RelayCommand]
@@ -524,12 +527,13 @@ public partial class EditWatchItemViewModel : ObservableObject
                                  , LastUpdated                = OriginalItem.LastUpdated
                                  , IsWatched                  = OriginalItem.IsWatched
                                  , IsLiked                    = OriginalItem.IsLiked
+                                 , ExtendedRating             = OriginalItem.ExtendedRating
                                  , Type                       = OriginalItem.Type
                            };
 
             // Sync VM properties
             IsWatched        = EditableItem.IsWatched;
-            IsLiked          = EditableItem.IsLiked;
+            SelectedRatingIndex = (int)EditableItem.Rating;
             SelectedType     = EditableItem.Type;
             SelectedCategory = EditableItem.Category;
 

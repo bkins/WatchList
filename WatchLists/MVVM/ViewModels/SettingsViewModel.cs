@@ -366,7 +366,7 @@ public partial class SettingsViewModel : ObservableObject
             }
             return $"{item.Title} · {item.Type} · {item.ApiSource} {item.MovieId}\n"
                  + $"Category: {item.Category} · Previous: {item.PreviousCategory}\n"
-                 + $"Watched: {item.IsWatched} · Liked: {item.IsLiked} · Deleted: {item.IsDeleted}\n"
+                 + $"Watched: {item.IsWatched} · Rating: {item.Rating} · Deleted: {item.IsDeleted}\n"
                  + $"Service: {item.StreamingService} · {item.DeepLinkUri}\n"
                  + recommendations;
         });

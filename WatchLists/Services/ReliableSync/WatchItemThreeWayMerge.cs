@@ -1,3 +1,5 @@
+using WatchLists.MVVM.Models;
+
 namespace WatchLists.Services.ReliableSync;
 
 internal static class WatchItemThreeWayMerge
@@ -43,7 +45,7 @@ internal static class WatchItemThreeWayMerge
         var watch     = Pick(Watch(baseline), Watch(local), Watch(remote), choice, ref conflict);
         var streaming = Pick(Streaming(baseline), Streaming(local), Streaming(remote), choice, ref conflict);
         var identity  = Pick(Identity(baseline), Identity(local), Identity(remote), choice, ref conflict);
-        var liked     = Pick(baseline.IsLiked, local.IsLiked, remote.IsLiked, choice, ref conflict);
+        var rating    = WatchRatings.Store(Pick(baseline.Rating, local.Rating, remote.Rating, choice, ref conflict));
 
         if ((IdentityKey(local) != IdentityKey(baseline) && Streaming(remote) != Streaming(baseline)
              || IdentityKey(remote) != IdentityKey(baseline) && Streaming(local) != Streaming(baseline))
@@ -60,7 +62,8 @@ internal static class WatchItemThreeWayMerge
                    Category                   = watch.Category
                  , PreviousCategory           = watch.PreviousCategory
                  , IsWatched                  = watch.IsWatched
-                 , IsLiked                    = liked
+                 , IsLiked                    = rating.IsLiked
+                 , ExtendedRating             = rating.ExtendedRating
                  , StreamingService           = streaming.StreamingService
                  , DeepLinkUri                = streaming.DeepLinkUri
                  , MovieId                    = identity.MovieId

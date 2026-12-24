@@ -150,25 +150,11 @@
 
                     <BoxView HeightRequest="1" Margin="0,4" />
 
-                    <!-- Rating Buttons -->
-                    <Label Text="Personal Rating:" HorizontalOptions="Center" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" HorizontalOptions="Center" WidthRequest="220">
-                        <Button Grid.Column="0"
-                                AutomationId="ThumbsUpButton"
-                                Text="👍 Like"
-                                Command="{Binding ToggleIsLikedCommand}"
-                                CommandParameter="{StaticResource TrueBoolean}"
-                                HeightRequest="44"
-                                BackgroundColor="{Binding IsLiked, Converter={StaticResource BoolToColorConverter}}" />
-
-                        <Button Grid.Column="1"
-                                AutomationId="ThumbsDownButton"
-                                Text="👎 Dislike"
-                                Command="{Binding ToggleIsLikedCommand}"
-                                CommandParameter="{StaticResource FalseBoolean}"
-                                HeightRequest="44"
-                                BackgroundColor="{Binding IsDisliked, Converter={StaticResource BoolToColorConverter}}" />
-                    </Grid>
+                    <Label Text="Personal rating" />
+                    <Picker AutomationId="PersonalRatingPicker"
+                            SemanticProperties.Description="Personal rating"
+                            ItemsSource="{x:Static viewmodels:EditWatchItemViewModel.RatingLabels}"
+                            SelectedIndex="{Binding SelectedRatingIndex, Mode=TwoWay}" />
                 </StackLayout>
             </Frame>
 

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using WatchLists.MVVM.Models;
 
 namespace WatchLists.Services.ReliableSync;
@@ -18,8 +19,16 @@ public sealed record SyncItem(Guid     Id
                             , string   PosterUrl
                             , string   AvailableStreamingServices
                             , string   AggregatedDataJson
-                            , DateTime LastUpdated)
+                            , DateTime LastUpdated
+                            , [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+                              WatchRating? ExtendedRating = null)
 {
+    [JsonIgnore]
+    public WatchRating Rating => WatchRatings.Resolve(IsLiked, ExtendedRating);
+
+    [JsonIgnore]
+    public string RatingLabel => Rating == WatchRating.Unrated ? string.Empty : WatchRatings.Labels[(int)Rating];
+
     public static SyncItem From(WatchItem item)
     {
         return new SyncItem(item.Id
@@ -38,7 +47,8 @@ public sealed record SyncItem(Guid     Id
                           , item.PosterUrl ?? string.Empty
                           , item.AvailableStreamingServices ?? string.Empty
                           , item.AggregatedDataJson ?? string.Empty
-                          , new DateTime(item.LastUpdated.Ticks, DateTimeKind.Utc));
+                          , new DateTime(item.LastUpdated.Ticks, DateTimeKind.Utc)
+                          , item.ExtendedRating);
     }
 
     public WatchItem ToWatchItem()
@@ -51,6 +61,7 @@ public sealed record SyncItem(Guid     Id
                  , PreviousCategory           = PreviousCategory
                  , IsWatched                  = IsWatched
                  , IsLiked                    = IsLiked
+                 , ExtendedRating             = ExtendedRating
                  , IsDeleted                  = IsDeleted
                  , StreamingService           = StreamingService
                  , DeepLinkUri                = DeepLinkUri

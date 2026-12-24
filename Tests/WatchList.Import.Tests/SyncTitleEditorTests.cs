@@ -2,6 +2,7 @@ extern alias WatchListWeb;
 
 using Moq;
 using Xunit;
+using Rating = WatchListWeb::WatchLists.MVVM.Models.WatchRating;
 using Sync = WatchListWeb::WatchLists.Services.ReliableSync;
 using WriteResult = WatchListWeb::WatchLists.Services.MuseImport.CloudSyncWriteResult;
 using WatchListWeb::WatchList.Web;
@@ -24,13 +25,13 @@ public sealed class SyncTitleEditorTests
               .ReturnsAsync(WriteResult.Failed);
         var version = SyncTitleEditor.Version(item);
 
-        var result = await SyncTitleEditor.SaveDraftAsync(remote.Object, item.Id, version, new TitleDraft { Title = item.Title, Category = item.Category, Liked = true }, "Finished", CancellationToken.None);
-        var retry = await SyncTitleEditor.SaveDraftAsync(remote.Object, item.Id, version, new TitleDraft { Title = item.Title, Category = item.Category, Liked = true }, "Finished", CancellationToken.None);
+        var result = await SyncTitleEditor.SaveDraftAsync(remote.Object, item.Id, version, new TitleDraft { Title = item.Title, Category = item.Category, Rating = Rating.Loved }, "Finished", CancellationToken.None);
+        var retry = await SyncTitleEditor.SaveDraftAsync(remote.Object, item.Id, version, new TitleDraft { Title = item.Title, Category = item.Category, Rating = Rating.Loved }, "Finished", CancellationToken.None);
 
         Assert.Equal(TitleSaveStatus.Saved, result);
         Assert.Equal(TitleSaveStatus.Saved, retry);
         var saved = Assert.Single(envelope.Decode().Items);
-        Assert.Equal(item with { IsLiked = true, LastUpdated = saved.LastUpdated }, saved);
+        Assert.Equal(item with { IsLiked = true, ExtendedRating = Rating.Loved, LastUpdated = saved.LastUpdated }, saved);
         remote.Verify(service => service.WriteAsync(It.IsAny<Sync.SyncEnvelope>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -43,7 +44,7 @@ public sealed class SyncTitleEditorTests
         remote.Setup(service => service.FetchAsync(It.IsAny<CancellationToken>()))
               .ReturnsAsync(new Sync.SyncRemoteRead(envelope, envelope.Revision));
 
-        var result = await SyncTitleEditor.SaveDraftAsync(remote.Object, item.Id, SyncTitleEditor.Version(item), new TitleDraft { Title = item.Title, Category = item.Category, Liked = true }, "Finished", CancellationToken.None);
+        var result = await SyncTitleEditor.SaveDraftAsync(remote.Object, item.Id, SyncTitleEditor.Version(item), new TitleDraft { Title = item.Title, Category = item.Category, Rating = Rating.Liked }, "Finished", CancellationToken.None);
 
         Assert.Equal(TitleSaveStatus.Conflict, result);
     }
@@ -59,7 +60,7 @@ public sealed class SyncTitleEditorTests
         remote.Setup(service => service.WriteAsync(It.IsAny<Sync.SyncEnvelope>(), envelope.Revision, It.IsAny<CancellationToken>()))
               .ReturnsAsync(WriteResult.Conflict);
 
-        var result = await SyncTitleEditor.SaveDraftAsync(remote.Object, item.Id, SyncTitleEditor.Version(item), new TitleDraft { Title = item.Title, Category = item.Category, Liked = true }, "Finished", CancellationToken.None);
+        var result = await SyncTitleEditor.SaveDraftAsync(remote.Object, item.Id, SyncTitleEditor.Version(item), new TitleDraft { Title = item.Title, Category = item.Category, Rating = Rating.Liked }, "Finished", CancellationToken.None);
 
         Assert.Equal(TitleSaveStatus.Conflict, result);
     }
@@ -68,7 +69,7 @@ public sealed class SyncTitleEditorTests
     public async Task SaveDraftAsync_AfterLostAddAcknowledgement_RetriesWithoutDuplicatingTitle()
     {
         var id = Guid.NewGuid();
-        var draft = new TitleDraft { Title = "  Manual title  ", Category = "Queue", Watched = true, Liked = true };
+        var draft = new TitleDraft { Title = "  Manual title  ", Category = "Queue", Watched = true, Rating = Rating.Liked };
         var envelope = Sync.SyncEnvelope.Create(Sync.SyncSnapshot.Empty);
         var remote = new Mock<Sync.IReliableSyncRemote>();
         remote.Setup(service => service.FetchAsync(It.IsAny<CancellationToken>()))

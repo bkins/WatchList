@@ -76,7 +76,7 @@
                     {
                         <li>
                             <strong>@title.Title</strong>
-                            <span>@title.DisplayCategory · @(title.Item.IsWatched ? "Watched" : "Unwatched")@(title.Item.IsLiked ? " · Liked" : "")</span>
+                            <span>@title.DisplayCategory · @(title.Item.IsWatched ? "Watched" : "Unwatched")@(title.Item.RatingLabel.Length > 0 ? $" · {title.Item.RatingLabel}" : "")</span>
                             <partial name="_TitleDetails" model="title" />
                             @if (Model.EditingEnabled && title.Id != Guid.Empty)
                             {

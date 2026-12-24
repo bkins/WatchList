@@ -11,7 +11,7 @@ public sealed class TitleDraft
     public string? StreamingService { get; set; }
     public string? DeepLinkUri { get; set; }
     public bool Watched { get; set; }
-    public bool Liked { get; set; }
+    public WatchRating Rating { get; set; }
 
     public static TitleDraft From(SyncItem item)
     {
@@ -23,7 +23,7 @@ public sealed class TitleDraft
                  , StreamingService = item.StreamingService
                  , DeepLinkUri       = item.DeepLinkUri
                  , Watched           = item.IsWatched
-                 , Liked             = item.IsLiked
+                 , Rating            = item.Rating
                };
     }
 
@@ -46,6 +46,7 @@ public sealed class TitleDraft
             previousCategory = string.Empty;
         }
 
+        var rating = WatchRatings.Store(Rating);
         return item with
                {
                    Title            = Title?.Trim() ?? string.Empty
@@ -55,7 +56,8 @@ public sealed class TitleDraft
                  , DeepLinkUri       = DeepLinkUri?.Trim() ?? string.Empty
                  , PreviousCategory = previousCategory
                  , IsWatched        = Watched
-                 , IsLiked          = Liked
+                 , IsLiked          = rating.IsLiked
+                 , ExtendedRating   = rating.ExtendedRating
                };
     }
 }

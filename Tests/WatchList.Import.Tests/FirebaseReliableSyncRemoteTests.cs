@@ -137,6 +137,37 @@ public sealed class FirebaseReliableSyncRemoteTests
         Assert.Equal("Why I saved it", RecommendationMetadata.Effective(RecommendationSet.Primary(restored)!)[RecommendationField.Rationale]);
     }
 
+    [FirebaseEmulatorFact]
+    public async Task SyncAsync_ThreeLevelRatings_SyncsAcrossDevicesAndRejectsDowngrade()
+    {
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        using var first = new DisposableImportDatabase();
+        using var second = new DisposableImportDatabase();
+        var profile = await CreateAccount(client);
+        var database = profile.Validate(allowEmulator: true);
+        var session = await new FirebaseIdentityClient(client).SignInAsync(profile, database, Password, CancellationToken.None);
+        var remote = new FirebaseReliableSyncRemote(client, database, profile, session);
+        var firstSync = new ReliableSyncCoordinator(new ReliableSyncStore(first.DatabasePath, profile.Code), remote);
+        var secondSync = new ReliableSyncCoordinator(new ReliableSyncStore(second.DatabasePath, profile.Code), remote);
+        var item = new WatchItem { Title = "Rated film" };
+        first.Connection.Insert(item);
+        Assert.Equal("Sync complete.", (await firstSync.SyncAsync(create: true)).Message);
+        var legacy = await remote.FetchAsync(CancellationToken.None);
+
+        (item.IsLiked, item.ExtendedRating) = WatchRatings.Store(WatchRating.Loved);
+        first.Connection.Update(item);
+        var push = await firstSync.SyncAsync();
+        var pull = await secondSync.SyncAsync();
+        var updated = await remote.FetchAsync(CancellationToken.None);
+        var downgrade = await remote.WriteAsync(legacy.Envelope!, updated.Etag, CancellationToken.None);
+
+        Assert.Equal("Sync complete.", push.Message);
+        Assert.Equal("Sync complete.", pull.Message);
+        Assert.Equal(5, updated.Envelope!.SchemaVersion);
+        Assert.Equal(CloudSyncWriteResult.Failed, downgrade);
+        Assert.Equal(WatchRating.Loved, second.Connection.Get<WatchItem>(item.Id).Rating);
+    }
+
     private static async Task<FirebaseSyncProfile> CreateAccount(HttpClient client)
     {
         var profile = new FirebaseSyncProfile(Database, "fake-api-key", $"test-{Guid.NewGuid():N}@example.test", Guid.NewGuid().ToString("N"), false);

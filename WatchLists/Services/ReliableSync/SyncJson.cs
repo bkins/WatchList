@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using WatchLists.MVVM.Models;
 using WatchLists.Services.MuseImport;
 
 namespace WatchLists.Services.ReliableSync;
@@ -37,6 +38,8 @@ public static class SyncJson
                 || item.Title is null || item.Category is null || item.PreviousCategory is null
                 || item.StreamingService is null || item.DeepLinkUri is null || item.ApiSource is null
                 || item.Type is null || item.Overview is null || item.PosterUrl is null
+                || item.ExtendedRating is not (null or WatchRating.Disliked or WatchRating.Loved)
+                || (item.ExtendedRating is { } rating && WatchRatings.Store(rating).IsLiked != item.IsLiked)
                 || item.AvailableStreamingServices is null || item.AggregatedDataJson is null)
                 throw new InvalidDataException("Sync snapshot contains an invalid or duplicate item.");
         }

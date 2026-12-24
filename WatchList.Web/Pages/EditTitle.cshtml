@@ -27,7 +27,14 @@
                 <div class="field"><label asp-for="Draft.StreamingService">Streaming service</label><input asp-for="Draft.StreamingService"></div>
                 <div class="field"><label asp-for="Draft.DeepLinkUri">App or web link</label><input asp-for="Draft.DeepLinkUri" inputmode="url"></div>
                 <label><input class="checkbox" asp-for="Draft.Watched"> Watched</label>
-                <label><input class="checkbox" asp-for="Draft.Liked"> Liked</label>
+                <label asp-for="Draft.Rating">Personal rating</label>
+                <select asp-for="Draft.Rating">
+                    @for (var index = 0; index < WatchLists.MVVM.Models.WatchRatings.Labels.Count; index++)
+                    {
+                        <option value="@index">@WatchLists.MVVM.Models.WatchRatings.Labels[index]</option>
+                    }
+                </select>
+                <span asp-validation-for="Draft.Rating"></span>
                 @if (Model.CanSave)
                 {
                     <button type="submit">Save</button>
