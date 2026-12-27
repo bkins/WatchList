@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Security.Cryptography;
 using System.Text;
 using SQLite;
+using WatchLists.MVVM.Models;
 
 namespace WatchLists.Services.Restoration;
 
@@ -82,6 +83,8 @@ internal sealed class WatchListBackupRestorer
             if (WatchListBackupValidator.Validate(live) != summary)
                 throw new InvalidDataException("The reopened database did not match the reviewed backup.");
 
+            // Apply the startup schema upgrade before the restored list becomes editable or rollback ends.
+            live.CreateTable<WatchItem>();
             File.Delete(_pendingPath);
             return new WatchListRestoreReceipt(summary, rollbackPath);
         }

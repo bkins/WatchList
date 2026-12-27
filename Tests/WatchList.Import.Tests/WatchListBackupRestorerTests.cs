@@ -11,6 +11,34 @@ namespace WatchList.Import.Tests;
 public sealed class WatchListBackupRestorerTests
 {
     [Fact]
+    public async Task RestoreBackupAsync_LegacyRatings_AllowsImmediateEditAndPreservesAmbiguousValues()
+    {
+        using var source      = new DisposableImportDatabase();
+        using var destination = new DisposableImportDatabase();
+        var liked             = new WatchItem { Title = "Liked", IsLiked = true };
+        var ambiguous         = new WatchItem { Title = "Ambiguous" };
+        var editable          = new WatchItem { Title = "Editable" };
+        source.Connection.InsertAll(new[] { liked, ambiguous, editable });
+        source.Connection.Execute("ALTER TABLE WatchItems DROP COLUMN ExtendedRating");
+        var settings = new SettingsService(destination.DirectoryPath);
+        await settings.SaveAutoSyncEnabledAsync(false);
+        using var service = new WatchListService(settings, destination.DatabasePath);
+        using var file    = new FileStream(source.DatabasePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var backup  = await service.PrepareBackupAsync(file);
+
+        await service.RestoreBackupAsync(backup);
+        var restored = service.GetWatchItemById(editable.Id)!;
+        (restored.IsLiked, restored.ExtendedRating) = WatchRatings.Store(WatchRating.Disliked);
+        var saved = service.UpdateWatchItem(restored, service.DatabaseGeneration);
+
+        Assert.True(saved);
+        Assert.Equal(WatchRating.Disliked, service.GetWatchItemById(editable.Id)!.Rating);
+        Assert.Equal(WatchRating.Liked, service.GetWatchItemById(liked.Id)!.Rating);
+        Assert.Equal(WatchRating.Unrated, service.GetWatchItemById(ambiguous.Id)!.Rating);
+        Assert.DoesNotContain(source.Connection.GetTableInfo("WatchItems"), column => column.Name == nameof(WatchItem.ExtendedRating));
+    }
+
+    [Fact]
     public async Task RestoreBackupAsync_LegacyAndEnhancedRecommendationSchemas_PreserveDataAndAllowNewEdits()
     {
         using var source = new DisposableImportDatabase();
